@@ -1,8 +1,8 @@
 ## Interface: 11200
 ## Title: pfUI_unitframe_pollfix
-## Notes: Polling compatibility component that refreshes pfUI target, party and raid unitframes when normal unit events are missed.
+## Notes: Polling compatibility component that refreshes pfUI unitframes when normal unit events are missed.
 ## Author: Seraphic8x2244
-## Version: 1.3.0
+## Version: 1.4.0
 ## Dependencies: pfUI
 
 pfUI_unitframe_pollfix.lua

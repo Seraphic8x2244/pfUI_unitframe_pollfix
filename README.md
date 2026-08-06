@@ -2,16 +2,37 @@
 
 A small external component for **pfUI on World of Warcraft 1.12**. It fixes unitframes that remain on stale target or health data when a client or server-side bot system updates units without sending every event pfUI normally expects.
 
-It was created to solve target, party and raid frame update problems observed on SoloCraft, but the polling approach may also help other Vanilla-compatible setups with the same missing-event behaviour.
+It was created to solve unitframe update problems observed on SoloCraft, but the polling approach may also help other Vanilla-compatible setups with the same missing-event behaviour.
 
 ## Features
 
-- Refreshes the pfUI target frame when the client's actual target changes.
-- Refreshes pfUI party health when health, maximum health or level changes.
-- Refreshes pfUI raid health while following pfUI's live raid-frame assignments.
-- Independent enable switches for target, party and raid polling.
-- Independent polling rates for target, party and raid frames.
+- Automatically discovers unitframes registered in `pfUI.uf.frames`.
+- Refreshes a frame when its displayed unit changes or when health, maximum health or level changes.
+- Uses three polling groups instead of separate settings for every individual frame.
+- Raid frames are identified from pfUI's raid pools, including raid pets.
+- Group frames are identified from pfUI's party structure, including party targets and party pets.
+- Any registered pfUI unitframe not identified as raid or group automatically uses the Single Unit Frames settings.
 - Registers as a native pfUI component without modifying pfUI's own files.
+
+## Polling groups
+
+### Single Unit Frames
+
+Default polling rate: **0.10 seconds**.
+
+This is the fallback category and normally includes frames such as player, target, target of target, pet, focus and their related single-unit frames. Any future or otherwise unknown pfUI unitframe also falls back to this category unless it is specifically identified as a group or raid frame.
+
+### Group Unit Frames
+
+Default polling rate: **0.20 seconds**.
+
+Includes pfUI's normal party frames plus its party target and party pet frames.
+
+### Raid Unit Frames
+
+Default polling rate: **0.33 seconds**.
+
+Includes pfUI's raid frame pool and raid pet pool. Raid-grid frames remain in this category even when pfUI temporarily uses the raid grid to display a five-person party.
 
 ## Requirements
 
@@ -20,10 +41,10 @@ It was created to solve target, party and raid frame update problems observed on
 
 ## Installation with GitAddonsManager
 
-Add the HTTPS Git URL for this repository to GitAddonsManager, for example:
+Add this HTTPS Git URL to GitAddonsManager:
 
 ```text
-https://github.com/YOUR-GITHUB-USERNAME/pfUI_unitframe_pollfix.git
+https://github.com/Seraphic8x2244/pfUI_unitframe_pollfix.git
 ```
 
 Use the repository's default branch, normally `main`.
@@ -49,24 +70,25 @@ Open `/pfui`, then go to:
 
 **Components → Unitframe Poll Fix**
 
-The following controls are independent:
+The three polling groups are independent:
 
-### Target frame
+### Single Unit Frames
 
-- Enable Target Frame Fix
-- Target Polling Rate
+- Enable Single Unit Frame Fix
+- Single Unit Polling Rate
+- Default: **0.10 seconds**
 
-### Party frames
+### Group Unit Frames
 
-- Enable Party Frame Fix
-- Party Polling Rate
+- Enable Group Unit Frame Fix
+- Group Unit Polling Rate
+- Default: **0.20 seconds**
 
-### Raid frames
+### Raid Unit Frames
 
-- Enable Raid Frame Fix
-- Raid Polling Rate
-
-The default polling rate is **0.20 seconds**. For large raids, **0.33 or 0.50 seconds** may reduce polling work while still updating smoothly.
+- Enable Raid Unit Frame Fix
+- Raid Unit Polling Rate
+- Default: **0.33 seconds**
 
 The whole component can be disabled under:
 
@@ -78,7 +100,9 @@ Changing the whole module state requires a UI reload. Individual settings take e
 
 pfUI normally refreshes unitframes in response to events such as `PLAYER_TARGET_CHANGED`, `UNIT_HEALTH` and `UNIT_MAXHEALTH`. Some client and bot combinations update the underlying unit data without consistently delivering those events to pfUI.
 
-This component checks the relevant unit state at a configurable interval. It only asks pfUI to redraw a frame when the observed target, health, maximum health, level or raid-frame assignment has actually changed.
+This component periodically reads the unit currently assigned to each registered pfUI frame. If the unit identity changes it requests a full redraw. If health, maximum health or level changes it requests a lighter base redraw. Frames are only redrawn when the observed state actually changes.
+
+Classification is deliberately simple: **raid first, then group, otherwise single**. This means newly added pfUI unitframes are automatically covered without adding another settings entry.
 
 ## Licence
 
