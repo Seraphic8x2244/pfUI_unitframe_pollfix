@@ -1,13 +1,13 @@
 # pfUI_unitframe_pollfix
 
-A small external component for **pfUI on World of Warcraft 1.12**. It fixes unitframes that remain on stale target or health data when a client or server-side bot system updates units without sending every event pfUI normally expects.
+A small external component for **pfUI on World of Warcraft 1.12**. It fixes unitframes that remain on stale target, health or power data when a client or server-side bot system updates units without sending every event pfUI normally expects.
 
 It was created to solve unitframe update problems observed on SoloCraft, but the polling approach may also help other Vanilla-compatible setups with the same missing-event behaviour.
 
 ## Features
 
 - Automatically discovers unitframes registered in `pfUI.uf.frames`.
-- Refreshes a frame when its displayed unit changes or when health, maximum health or level changes.
+- Refreshes a frame when its displayed unit changes or when health, maximum health, level, power, maximum power or power type changes.
 - Uses three polling groups instead of separate settings for every individual frame.
 - Raid frames are identified from pfUI's raid pools, including raid pets.
 - Group frames are identified from pfUI's party structure, including party targets and party pets.
@@ -98,9 +98,9 @@ Changing the whole module state requires a UI reload. Individual settings take e
 
 ## How it works
 
-pfUI normally refreshes unitframes in response to events such as `PLAYER_TARGET_CHANGED`, `UNIT_HEALTH` and `UNIT_MAXHEALTH`. Some client and bot combinations update the underlying unit data without consistently delivering those events to pfUI.
+pfUI normally refreshes unitframes in response to events such as `PLAYER_TARGET_CHANGED`, `UNIT_HEALTH`, `UNIT_MAXHEALTH`, `UNIT_MANA`, `UNIT_RAGE` and `UNIT_ENERGY`. Some client and bot combinations update the underlying unit data without consistently delivering those events to pfUI.
 
-This component periodically reads the unit currently assigned to each registered pfUI frame. If the unit identity changes it requests a full redraw. If health, maximum health or level changes it requests a lighter base redraw. Frames are only redrawn when the observed state actually changes.
+This component periodically reads the unit currently assigned to each registered pfUI frame. If the unit identity changes it requests a full redraw. If health, maximum health, level, current power, maximum power or power type changes it requests a lighter base redraw. Frames are only redrawn when the observed state actually changes. Power covers mana, rage, energy and other active resource types exposed by the client.
 
 Classification is deliberately simple: **raid first, then group, otherwise single**. This means newly added pfUI unitframes are automatically covered without adding another settings entry.
 

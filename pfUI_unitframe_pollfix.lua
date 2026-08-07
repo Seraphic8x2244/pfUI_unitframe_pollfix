@@ -2,7 +2,7 @@
 --
 -- Some Vanilla-compatible clients and server-side bot systems can update unit
 -- data without sending every event expected by pfUI. This component discovers
--- pfUI unitframes and polls their identity and health state at configurable low
+-- pfUI unitframes and polls their identity, health and power state at configurable low
 -- rates, asking pfUI to redraw only when something actually changes.
 
 if not pfUI or not pfUI.RegisterModule then return end
@@ -110,15 +110,43 @@ pfUI:RegisterModule(MODULE_NAME, function()
         hp = 0,
         hpmax = 0,
         level = 0,
+        power = 0,
+        powermax = 0,
+        powertype = -1,
       }
+    end
+
+    -- Prefer pfUI's own stats helper so the poller reads the exact same
+    -- health/power source that pfUI uses to draw its base unitframe.
+    local hp, hpmax, power, powermax, powertype
+    if pfUI.api and pfUI.api.GetUnitStats then
+      hp, hpmax, power, powermax, powertype = pfUI.api.GetUnitStats(unit)
+    else
+      -- Compatibility fallback for pfUI forks without GetUnitStats.
+      hp = UnitHealth(unit) or 0
+      hpmax = UnitHealthMax(unit) or 0
+      powertype = UnitPowerType and (UnitPowerType(unit) or 0) or 0
+
+      if UnitPower and UnitPowerMax then
+        power = UnitPower(unit, powertype) or 0
+        powermax = UnitPowerMax(unit, powertype) or 0
+      else
+        -- Vanilla UnitMana/UnitManaMax represent the unit's active resource
+        -- even when that resource is rage or energy.
+        power = UnitMana and (UnitMana(unit) or 0) or 0
+        powermax = UnitManaMax and (UnitManaMax(unit) or 0) or 0
+      end
     end
 
     return {
       unit = unit,
       identity = GetIdentity(unit),
-      hp = UnitHealth(unit) or 0,
-      hpmax = UnitHealthMax(unit) or 0,
+      hp = hp or 0,
+      hpmax = hpmax or 0,
       level = UnitLevel(unit) or 0,
+      power = power or 0,
+      powermax = powermax or 0,
+      powertype = powertype or 0,
     }
   end
 
@@ -130,7 +158,10 @@ pfUI:RegisterModule(MODULE_NAME, function()
     return a and b and
       a.hp == b.hp and
       a.hpmax == b.hpmax and
-      a.level == b.level
+      a.level == b.level and
+      a.power == b.power and
+      a.powermax == b.powermax and
+      a.powertype == b.powertype
   end
 
   local function UpdateFrame(frame)
@@ -147,7 +178,7 @@ pfUI:RegisterModule(MODULE_NAME, function()
       return
     end
 
-    -- Health/max-health/level changes only require pfUI's base refresh path.
+    -- Health, level, power or power-type changes only require pfUI's base refresh path.
     if not SameBaseState(previous, state) then
       Refresh(frame, "base")
     end
